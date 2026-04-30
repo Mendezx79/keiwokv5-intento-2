@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Keiwok · Sistema de Costos</title>
+
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+:root{
+  --bg:#090807;--sur:#111009;--card:#161410;--card2:#1d1b17;--card3:#242220;
+  --bdr:#272420;--bdr2:#363330;--bdr3:#464340;
+  --gold:#c9973a;--gold2:#e8c06a;--gold3:#f5d990;
+  --ember:#d94f28;--cream:#ede5d3;--mut:#645e56;--mut2:#8a837a;--wht:#f8f4ee;
+  --green:#27ae60;--green2:#2ecc71;--orange:#e67e22;--red:#c0392b;--red2:#e74c3c;
+  --blue:#2980b9;--r:6px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--bg);color:var(--cream);
+  font-family:'DM Sans',sans-serif;font-size:14px;
+  min-height:100vh;overflow-x:hidden;
+}
+
+#login-screen{
+  position:fixed;inset:0;z-index:10000;
+  background:var(--bg);
+  display:flex;align-items:center;justify-content:center;
+  flex-direction:column;gap:24px;
+}
+#login-screen .logo-login{
+  font-family:'Syne',sans-serif;font-size:42px;font-weight:800;
+  color:var(--wht);letter-spacing:-2px;
+}
+#login-screen .logo-login span{color:var(--gold);}
+#login-screen .login-sub{
+  font-family:'DM Mono',monospace;font-size:11px;
+  color:var(--mut);letter-spacing:3px;margin-bottom:16px;
+}
+.btn-google{
+  display:flex;align-items:center;gap:14px;
+  background:#fff;color:#1a1a1a;
+  border:none;border-radius:8px;
+  padding:14px 28px;font-family:'DM Sans',sans-serif;
+  font-size:15px;font-weight:600;
+  cursor:pointer;transition:all .2s;
+  box-shadow:0 4px 16px rgba(0,0,0,.3);
+}
+.btn-google:hover{background:#f5f5f5;transform:translateY(-1px);}
+.btn-google img{width:22px;height:22px;}
+#login-error{color:var(--red2);font-size:13px;margin-top:8px;min-height:20px;}
+
+#restaurant-screen{
+  position:fixed;inset:0;z-index:9999;
+  background:var(--bg);
+  display:none;align-items:center;justify-content:center;
+  flex-direction:column;gap:18px;
+}
+#restaurant-screen .logo-small{
+  font-family:'Syne',sans-serif;font-size:28px;font-weight:800;
+  color:var(--wht);letter-spacing:-1px;
+}
+#restaurant-screen .logo-small span{color:var(--gold);}
+.rest-card{
+  background:var(--card);border:1px solid var(--bdr);
+  border-radius:10px;padding:28px 30px;
+  width:100%;max-width:380px;
+}
+.rest-card h3{
+  font-family:'Syne',sans-serif;font-size:16px;
+  color:var(--wht);margin-bottom:20px;
+}
+.rest-card label{
+  font-family:'DM Mono',monospace;font-size:9px;
+  letter-spacing:2px;color:var(--mut);
+  text-transform:uppercase;display:block;margin-bottom:6px;
+}
+.rest-card input{
+  width:100%;background:var(--card2);
+  border:1px solid var(--bdr2);color:var(--wht);
+  font-family:'DM Sans',sans-serif;font-size:15px;
+  padding:10px 14px;border-radius:6px;outline:none;
+  transition:border-color .2s;margin-bottom:16px;
+}
+.rest-card input:focus{border-color:var(--gold);}
+.btn-ingresar{
+  width:100%;background:var(--gold);
+  border:1px solid var(--gold);color:#000;
+  font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;
+  border-radius:6px;padding:12px;cursor:pointer;
+  transition:all .18s;
+}
+.btn-ingresar:hover{background:var(--gold2);}
+#rest-error{color:var(--red2);font-size:13px;min-height:20px;text-align:center;}
+.btn-logout{
+  background:none;border:1px solid var(--bdr);color:var(--mut2);
+  padding:8px 20px;border-radius:6px;cursor:pointer;transition:all .15s;
+}
+.btn-logout:hover{border-color:var(--bdr2);color:var(--cream);}
+
+#app-main{display:none;}
+
+.sb{position:fixed;left:0;top:0;bottom:0;width:224px;background:var(--sur);border-right:1px solid var(--bdr);display:flex;flex-direction:column;z-index:200;overflow-y:auto;}
+.logo{padding:24px 22px 18px;border-bottom:1px solid var(--bdr);}
+.logo-n{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;color:var(--wht);letter-spacing:-.5px;}
+.logo-n span{color:var(--gold);}
+.logo-t{font-family:'DM Mono',monospace;font-size:9px;color:var(--gold);letter-spacing:3px;margin-top:3px;}
+.nav{padding:14px 10px 8px;flex:1;overflow-y:auto;}
+.nl{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:3px;color:var(--mut);padding:0 12px;margin:12px 0 5px;text-transform:uppercase;}
+.ni{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--r);cursor:pointer;transition:all .18s;color:var(--mut2);font-size:13px;font-weight:500;margin-bottom:1px;user-select:none;}
+.ni:hover{background:var(--card);color:var(--cream);}
+.ni.on{background:var(--card2);color:var(--wht);}
+.ni.on .ico{color:var(--gold);}
+.ico{font-size:15px;width:20px;text-align:center;flex-shrink:0;}
+.sb-bot{margin:auto 0 0;padding:14px;border-top:1px solid var(--bdr);display:flex;flex-direction:column;gap:8px;}
+.fc-pill{background:var(--card2);border:1px solid var(--bdr2);border-radius:20px;padding:8px 16px;font-family:'DM Mono',monospace;font-size:11px;color:var(--mut2);text-align:center;line-height:1.6;}
+.fc-pill b{color:var(--gold2);font-size:13px;}
+
+.main{margin-left:224px;min-height:100vh;padding:28px 32px 80px;}
+.page{display:none;}
+.page.active{display:block;animation:fadeUp .25s ease;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+.ph-title{font-family:'Syne',sans-serif;font-size:25px;font-weight:800;color:var(--wht);letter-spacing:-.5px;}
+.ph-sub{font-family:'DM Mono',monospace;font-size:10px;color:var(--mut);letter-spacing:2px;margin-top:4px;}
+.ph{margin-bottom:24px;}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px;}
+.kpi{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);padding:16px 18px;position:relative;overflow:hidden;}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--gold),transparent);}
+.kpi-l{font-family:'DM Mono',monospace;font-size:9px;letter-spacing:3px;color:var(--mut);text-transform:uppercase;margin-bottom:7px;}
+.kpi-v{font-family:'Syne',sans-serif;font-size:23px;font-weight:800;color:var(--wht);}
+.kpi-s{font-size:11px;color:var(--mut2);margin-top:3px;}
+
+.tb{display:flex;gap:9px;margin-bottom:14px;align-items:center;flex-wrap:wrap;}
+.btn{background:var(--card);border:1px solid var(--bdr);color:var(--mut2);border-radius:var(--r);padding:7px 13px;font-size:11px;cursor:pointer;transition:all .18s;font-family:'DM Mono',monospace;letter-spacing:.5px;white-space:nowrap;}
+.btn:hover{border-color:var(--bdr2);color:var(--cream);}
+.btn-primary{background:var(--gold);border:1px solid var(--gold);color:#000;font-family:'DM Sans',sans-serif;font-size:12px;font-weight:600;border-radius:var(--r);padding:8px 16px;cursor:pointer;transition:all .18s;white-space:nowrap;}
+.btn-primary:hover{background:var(--gold2);}
+
+.tw{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r);overflow:hidden;}
+.tw-hd{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--bdr);}
+.tw-title{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:var(--wht);}
+
+.info-bar{background:rgba(201,151,58,.07);border:1px solid rgba(201,151,58,.18);border-radius:var(--r);padding:11px 14px;margin-bottom:18px;font-size:12px;color:var(--mut2);line-height:1.6;}
+.info-bar b{color:var(--gold);}
+
+@media(max-width:900px){
+  .sb{width:52px;}
+  .logo-n,.logo-t,.nl,.ni span,.sb-bot{display:none;}
+  .ni{justify-content:center;padding:11px;}
+  .main{margin-left:52px;padding:16px;}
+  .kpi-grid{grid-template-columns:1fr 1fr;}
+}
+</style>
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="logo-login">KEI<span>WOK</span></div>
+  <div class="login-sub">SISTEMA DE COSTOS · v5.0</div>
+  <button class="btn-google" onclick="loginWithGoogle()">
+    <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google">
+    Iniciar sesión con Google
+  </button>
+  <div id="login-error"></div>
+</div>
+
+<div id="restaurant-screen">
+  <div class="logo-small">KEI<span>WOK</span></div>
+  <div class="rest-card">
+    <h3>🏪 Accede a tu restaurante</h3>
+    <label>Código de restaurante</label>
+    <input type="text" id="rest-code" placeholder="Ej: KEIWOK-001" autocomplete="off">
+    <label>Contraseña de restaurante</label>
+    <input type="password" id="rest-password" placeholder="••••••••">
+    <button class="btn-ingresar" onclick="ingresarRestaurante()">Ingresar</button>
+    <div id="rest-error"></div>
+  </div>
+  <button class="btn-logout" onclick="logout()">↩ Cerrar sesión de Google</button>
+</div>
+
+<div id="app-main">
+
+<nav class="sb">
+  <div class="logo">
+    <div class="logo-n">KEI<span>WOK</span></div>
+    <div class="logo-t">COSTOS · v5.0</div>
+  </div>
+  <div class="nav">
+    <div class="nl">Principal</div>
+    <div class="ni on" data-page="dashboard"><span class="ico">⚡</span><span>Dashboard</span></div>
+    <div class="ni" data-page="recetas"><span class="ico">📋</span><span>Recetas</span></div>
+    <div class="ni" data-page="ingredientes"><span class="ico">🥬</span><span>Ingredientes</span></div>
+    <div class="nl">Herramientas</div>
+    <div class="ni" data-page="simulador"><span class="ico">🧮</span><span>Simulador</span></div>
+    <div class="ni" data-page="rentabilidad"><span class="ico">📊</span><span>Rentabilidad</span></div>
+    <div class="ni" data-page="matriz"><span class="ico">🎯</span><span>Matriz BCG</span></div>
+    <div class="ni" data-page="ventas"><span class="ico">📝</span><span>Ventas</span></div>
+    <div class="ni" data-page="rent-real"><span class="ico">🔍</span><span>Rentab. Real</span></div>
+    <div class="ni" data-page="importar"><span class="ico">📥</span><span>Importar POS</span></div>
+    <div class="ni" data-page="reportes"><span class="ico">🖨️</span><span>Reportes PDF</span></div>
+    <div class="ni" data-page="costeo"><span class="ico">🔬</span><span>Costeo Real</span></div>
+  </div>
+  <div class="sb-bot">
+    <div class="fc-pill">Food Cost prom.<br><b id="fc-sb">—</b></div>
+    <button class="btn-logout" onclick="logout()" style="width:100%;margin-top:8px;">Cerrar sesión</button>
+  </div>
+</nav>
+
+<main class="main">
+  <div id="page-dashboard" class="page active">
+    <div class="ph"><div class="ph-title">Dashboard</div><div class="ph-sub">RESUMEN OPERACIONAL</div></div>
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-l">Platos activos</div><div class="kpi-v" id="kpi-t">0</div><div class="kpi-s">en carta</div></div>
+      <div class="kpi gold"><div class="kpi-l">Food Cost promedio</div><div class="kpi-v" id="kpi-fc">—%</div><div class="kpi-s">objetivo &lt;32%</div></div>
+      <div class="kpi green"><div class="kpi-l">Mejor margen</div><div class="kpi-v" id="kpi-bm">$0</div><div class="kpi-s" id="kpi-bn">—</div></div>
+      <div class="kpi ember"><div class="kpi-l">Platos críticos</div><div class="kpi-v" id="kpi-cr">0</div><div class="kpi-s">food cost &gt;45%</div></div>
+    </div>
+    <div class="info-bar">
+      🟢 <b>¡Bienvenido!</b> Tu restaurante está conectado. Comienza agregando <b>ingredientes</b> y <b>recetas</b>.
+    </div>
+  </div>
+
+  <div id="page-recetas" class="page">
+    <div class="ph"><div class="ph-title">Fichas de Recetas</div><div class="ph-sub">GESTIONA TUS PLATOS Y SUS COSTOS</div></div>
+  </div>
+  <div id="page-ingredientes" class="page">
+    <div class="ph"><div class="ph-title">Ingredientes</div><div class="ph-sub">GESTIONA TU LISTA DE INSUMOS Y PRECIOS</div></div>
+  </div>
+  <div id="page-simulador" class="page">
+    <div class="ph"><div class="ph-title">Simulador de Precios</div><div class="ph-sub">¿CUÁNTO COBRAR POR UN PLATO NUEVO?</div></div>
+  </div>
+  <div id="page-rentabilidad" class="page">
+    <div class="ph"><div class="ph-title">Análisis de Rentabilidad</div><div class="ph-sub">RANKING AUTOMÁTICO</div></div>
+  </div>
+  <div id="page-matriz" class="page">
+    <div class="ph"><div class="ph-title">Matriz BCG de Menú</div><div class="ph-sub">ESTRELLAS · VACAS · INCÓGNITAS · PERROS</div></div>
+  </div>
+  <div id="page-ventas" class="page">
+    <div class="ph"><div class="ph-title">Registro de Ventas</div><div class="ph-sub">UNIDADES VENDIDAS POR SEMANA</div></div>
+  </div>
+  <div id="page-rent-real" class="page">
+    <div class="ph"><div class="ph-title">Rentabilidad Real vs Teórica</div><div class="ph-sub">COMPARA COSTO TEÓRICO CON REAL</div></div>
+  </div>
+  <div id="page-importar" class="page">
+    <div class="ph"><div class="ph-title">Importar Ventas desde POS</div><div class="ph-sub">PEGA LOS DATOS EXPORTADOS</div></div>
+  </div>
+  <div id="page-reportes" class="page">
+    <div class="ph"><div class="ph-title">Reportes PDF</div><div class="ph-sub">FICHAS TÉCNICAS · COSTOS · MENÚ</div></div>
+  </div>
+  <div id="page-costeo" class="page">
+    <div class="ph"><div class="ph-title">Costeo Real por Plato</div><div class="ph-sub">COSTO TOTAL REAL COMPLETO</div></div>
+  </div>
+</main>
+</div>
+
+<script>
+// ═══════════════════════ FIREBASE CONFIG ═══════════════════════
+const firebaseConfig = {
+  apiKey: "AIzaSyDuB-yNVzZ6vNYrpGUvkd6KgMmSDrvq64o",
+  authDomain: "keiwokv5.firebaseapp.com",
+  projectId: "keiwokv5",
+  storageBucket: "keiwokv5.firebasestorage.app",
+  messagingSenderId: "84458483758",
+  appId: "1:84458483758:web:4a9b29322685e04ac86fbf"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+let currentUser = null;
+let currentRestaurant = null;
+
+function showLoginScreen() {
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('restaurant-screen').style.display = 'none';
+  document.getElementById('app-main').style.display = 'none';
+}
+
+function showRestaurantScreen() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('restaurant-screen').style.display = 'flex';
+  document.getElementById('app-main').style.display = 'none';
+}
+
+function showApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('restaurant-screen').style.display = 'none';
+  document.getElementById('app-main').style.display = 'block';
+}
+
+function loginWithGoogle() {
+  const provider = new firebase.auth.GoogleAuthProvider();
+  auth.signInWithPopup(provider)
+    .then(result => {
+      currentUser = result.user;
+      showRestaurantScreen();
+    })
+    .catch(error => {
+      console.error(error);
+      document.getElementById('login-error').textContent = 'Error al iniciar sesión. Intenta de nuevo.';
+    });
+}
+
+async function ingresarRestaurante() {
+  const code = document.getElementById('rest-code').value.trim();
+  const password = document.getElementById('rest-password').value.trim();
+  const errorEl = document.getElementById('rest-error');
+
+  const snapshot = await db.collection('restaurantes').where('codigo', '==', code).limit(1).get();
+  if (snapshot.empty) {
+    errorEl.textContent = 'Código de restaurante no encontrado.';
+    return;
+  }
+
+  const doc = snapshot.docs[0];
+  const data = doc.data();
+  if (data.password !== password) {
+    errorEl.textContent = 'Contraseña incorrecta.';
+    return;
+  }
+
+  currentRestaurant = { id: doc.id, ...data };
+  showApp();
+}
+
+function logout() {
+  currentUser = null;
+  currentRestaurant = null;
+  auth.signOut().then(() => showLoginScreen());
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('.ni').forEach(el => {
+    el.addEventListener('click', function() {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.ni').forEach(n => n.classList.remove('on'));
+      const target = document.getElementById('page-' + this.dataset.page);
+      if (target) target.classList.add('active');
+      this.classList.add('on');
+    });
+  });
+});
+
+auth.onAuthStateChanged(user => {
+  if (user) {
+    currentUser = user;
+    showRestaurantScreen();
+  } else {
+    showLoginScreen();
+  }
+});
+</script>
+</body>
+</html>
